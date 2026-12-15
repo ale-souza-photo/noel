@@ -580,6 +580,7 @@ function updateTicker(rowF){
 function buildRoute(){
   var base=[];
   for(var k=0;k<LAPS;k++){sortedAll.forEach(function(c,i){if(i%LAPS===k)base.push(c)})}
+  if(profile.custom&&!base.some(function(c){return c.name===profile.custom.name}))base.push(profile.custom);
   if(profile.city&&profile.u!=null){
     var ix=base.findIndex(function(c){return c.name===profile.city});
     if(ix>=0){var kc=base.splice(ix,1)[0];base.splice(Math.min(base.length,Math.floor(profile.u*(base.length+1))),0,kc)}
@@ -1229,13 +1230,16 @@ function resolveCity(raw){
   for(i=0;i<names.length;i++)if(nn[i]===q)return afterCity(names[i],true);
   if(q.length>=3){for(i=0;i<names.length;i++)if(nn[i].indexOf(q)===0)hit.push(names[i]);
     if(!hit.length)for(i=0;i<names.length;i++)if(nn[i].indexOf(q)>=0)hit.push(names[i])}
-  if(hit.length===1)return afterCity(hit[0],true);
-  if(hit.length>1){return elfSay('Achei mais de uma: '+hit.slice(0,5).join(', ')+'. Escreva o nome inteiro da sua.')}
+  if(hit.length>=1)return afterCity(hit[0],true);
   var best=null,bd=9;for(i=0;i<names.length;i++){var d=lev(q,nn[i]);if(d<bd){bd=d;best=names[i]}}
-  if(best&&bd<=Math.max(1,Math.floor(q.length/4))){cityGuess=best;return elfSay('Você quis dizer '+best+'? Responda “sim” ou escreva de novo.')}
-  elfSay('Não achei essa cidade. Escreva uma cidade grande aqui perto, como Curitiba, São Paulo ou Rio de Janeiro.');
+  if(best&&q.length>=5&&bd===1){cityGuess=best;return elfSay('Você quis dizer '+best+'? Responda “sim” ou escreva de novo.')}
+  var nm=raw.trim().replace(/^(eu moro em|moro em|minha cidade é|cidade de)\s+/i,'').replace(/\s+/g,' ').slice(0,40).replace(/(^|[\s-])([a-zà-ú])/gi,function(m,a,b){return a+b.toUpperCase()});
+  var hh=0;for(i=0;i<q.length;i++)hh=(hh*31+q.charCodeAt(i))>>>0;
+  var la=-28+((hh%1000)/1000)*20,lo=-54+(((hh>>>10)%1000)/1000)*17;
+  afterCity(nm,true,{name:nm,country:'Brasil',lat:+la.toFixed(2),lon:+lo.toFixed(2),custom:true});
 }
-function afterCity(c,quiet){
+function afterCity(c,quiet,custom){
+  if(custom)profile.custom=custom;else delete profile.custom;
   if(!c){elfSay('Preciso da sua cidade para sortear o horário da entrega. Escreva o nome dela.');return}
   var first=!profile.__done;
   if(profile.u==null)profile.u=Math.random();
