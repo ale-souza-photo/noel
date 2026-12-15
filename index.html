@@ -1213,19 +1213,34 @@ function renderComposer(){
   else if(step==='age'){composer.appendChild(mk('input',{id:'cIn',type:'number',min:'1',max:'99',inputmode:'numeric',placeholder:'Sua idade','aria-label':'Sua idade'}));composer.appendChild(btn)}
   else if(step==='wish'){composer.appendChild(mk('input',{id:'cIn',maxlength:'40',placeholder:'Ex.: boneca, bicicleta, videogame','aria-label':'Seu pedido de presente'}));composer.appendChild(btn)}
   else if(step==='city'){
-    var sel=mk('select',{id:'cIn','aria-label':'Sua cidade'});var o0=mk('option',{value:''});o0.textContent='Escolha sua cidade (ou a mais próxima)';sel.appendChild(o0);
-    CITY_DATA.map(function(c){return c.name}).sort(function(x,y){return x.localeCompare(y,'pt-BR')}).forEach(function(n){var o=mk('option',{value:n});o.textContent=n;if(n===profile.city)o.selected=true;sel.appendChild(o)});
-    composer.appendChild(sel);btn.textContent='Sortear';composer.appendChild(btn);
+    composer.appendChild(mk('input',{id:'cIn',maxlength:'40',autocomplete:'off',autocapitalize:'words',spellcheck:'false',placeholder:'Escreva o nome da sua cidade','aria-label':'Sua cidade'}));btn.textContent='Enviar';composer.appendChild(btn);
   }else{composer.appendChild(mk('input',{id:'cIn',maxlength:'80',placeholder:'Pergunte ao Pipo','aria-label':'Mensagem para o Pipo'}));composer.appendChild(btn)}
   syncLists();
 }
 function capital(s){return s.charAt(0).toUpperCase()+s.slice(1)}
-function afterCity(c){
-  if(!c){elfSay('Preciso da sua cidade para sortear o horário da entrega. Escolha a mais próxima da sua casa.');return}
+var cityGuess=null;
+function lev(a,b){var m=[],i,j;for(i=0;i<=a.length;i++)m[i]=[i];for(j=0;j<=b.length;j++)m[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function resolveCity(raw){
+  var q=norm(raw).replace(/^(eu moro em|moro em|minha cidade e|minha cidade|cidade de|em)\s+/,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  if(!q){elfSay('Escreva o nome da sua cidade. Por exemplo: Curitiba.');return}
+  if(cityGuess&&/^(s|sim|isso|ss|ok|claro|yes|sim senhor|exato)$/.test(q)){var g=cityGuess;cityGuess=null;return afterCity(g,true)}
+  cityGuess=null;
+  var names=CITY_DATA.map(function(c){return c.name}),nn=names.map(function(n){return norm(n).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}),i,hit=[];
+  for(i=0;i<names.length;i++)if(nn[i]===q)return afterCity(names[i],true);
+  if(q.length>=3){for(i=0;i<names.length;i++)if(nn[i].indexOf(q)===0)hit.push(names[i]);
+    if(!hit.length)for(i=0;i<names.length;i++)if(nn[i].indexOf(q)>=0)hit.push(names[i])}
+  if(hit.length===1)return afterCity(hit[0],true);
+  if(hit.length>1){return elfSay('Achei mais de uma: '+hit.slice(0,5).join(', ')+'. Escreva o nome inteiro da sua.')}
+  var best=null,bd=9;for(i=0;i<names.length;i++){var d=lev(q,nn[i]);if(d<bd){bd=d;best=names[i]}}
+  if(best&&bd<=Math.max(1,Math.floor(q.length/4))){cityGuess=best;return elfSay('Você quis dizer '+best+'? Responda “sim” ou escreva de novo.')}
+  elfSay('Não achei essa cidade. Escreva uma cidade grande aqui perto, como Curitiba, São Paulo ou Rio de Janeiro.');
+}
+function afterCity(c,quiet){
+  if(!c){elfSay('Preciso da sua cidade para sortear o horário da entrega. Escreva o nome dela.');return}
   var first=!profile.__done;
   if(profile.u==null)profile.u=Math.random();
   profile.city=c;profile.__done=true;saveP();buildRoute();alertDone=false;step='ready';renderComposer();
-  kidSay('Eu moro em '+c);
+  if(!quiet)kidSay('Eu moro em '+c);
   var t=arrivalOf(mineIdx());
   elfSay(['Sorteio feito! O Papai Noel passa em '+c+' no '+fmtSay(t)+' (horário de Brasília).','Esse horário é só seu, cada criança sorteia o dela! Quando o ao vivo abrir, procure a estrela na lista de cidades e o ponto rosa no globo.']);
   if(first)elfSay('Achei você na lista, '+profile.name+'! No cartão “Minha lista”, conte as suas boas ações e o que você quer melhorar. O Papai Noel confere tudo. Depois eu abro o ao vivo para você!').then(function(){var l=$('#listCard');l.classList.remove('flash');void l.offsetWidth;l.classList.add('flash')});
@@ -1241,8 +1256,8 @@ composer.addEventListener('submit',function(e){
     elfSay([anos(n)+', anotado!','O que você pediu de presente ao Papai Noel? Vou procurar o seu pedido na fábrica.']);
   }else if(step==='wish'){
     if(!v)return;profile.wish=v.slice(0,40).toLowerCase();saveP();kidSay(profile.wish);step=profile.city?'ready':'city';renderComposer();
-    elfSay(profile.city?'Anotado! Procurei na fábrica: seu pedido está na etapa “'+STAGES[orderStage(nowSim())]+'”.':'Pedido encontrado na fábrica! Agora escolha sua cidade. Eu vou sortear o dia e a hora em que o trenó passa por aí.');
-  }else if(step==='city'){afterCity(v)}
+    elfSay(profile.city?'Anotado! Procurei na fábrica: seu pedido está na etapa “'+STAGES[orderStage(nowSim())]+'”.':'Pedido encontrado na fábrica! Agora escreva o nome da sua cidade. Eu vou sortear o dia e a hora em que o trenó passa por aí.');
+  }else if(step==='city'){if(!v)return;inp.value='';kidSay(v);resolveCity(v)}
   else{if(!v)return;inp.value='';kidSay(v);answer(v)}
 });
 
@@ -1272,7 +1287,7 @@ function answer(raw){
     if(ci>=0)return elfSay(etaText(ci));
     if(p.st==='dwell'||p.st==='fly')return elfSay('A próxima parada é '+(p.to.pole?'o Polo Norte':p.to.name)+'. Escolha a sua cidade para eu sortear a sua hora.');
     return elfSay(whereText())}
-  if(/quando|hora|chega|aqui|minha cidade/.test(q)){if(ci>=0)return elfSay(etaText(ci));step='city';renderComposer();return elfSay('Primeiro preciso da sua cidade. Escolha ali embaixo!')}
+  if(/quando|hora|chega|aqui|minha cidade/.test(q)){if(ci>=0)return elfSay(etaText(ci));step='city';renderComposer();return elfSay('Primeiro preciso da sua cidade. Escreva ali embaixo!')}
   if(/onde|posicao|localiza|esta/.test(q))return elfSay(whereText());
   if(/velocidade|rapido|km|mach/.test(q)){var sp=pos(nowSim()).speed;return elfSay(sp>1?'Agora o trenó voa a '+nf.format(Math.round(sp/10)*10)+' km/h, mais de '+(sp/1235).toFixed(1).replace('.',',')+' vezes a velocidade do som!':'Neste momento o trenó está parado, porque o Papai Noel está entregando presentes. Daqui a pouco ele acelera!')}
   if(/rena|rodolfo/.test(q))return elfSay('As renas estão conectadas no trenó, com o Rodolfo na frente e o nariz ligado. Veja na câmera 03!');
@@ -1370,7 +1385,7 @@ $('#liveBtn').addEventListener('click',function(){if(!this.disabled)openLive()})
 if(step==='name')elfSay(['Ho ho ho! Eu sou o Pipo, o duende hacker do Papai Noel. Invadi o sistema do Polo Norte e liberei tudo para você!','Vou ajudar você a acompanhar o trenó. Qual é o seu nome?']);
 else if(step==='age')elfSay('Oi de novo, '+profile.name+'! Quantos anos você tem?');
 else if(step==='wish')elfSay('Oi de novo, '+profile.name+'! O que você pediu de presente ao Papai Noel?');
-else if(step==='city')elfSay('Oi de novo, '+profile.name+'! Falta escolher sua cidade.');
+else if(step==='city')elfSay('Oi de novo, '+profile.name+'! Falta escrever o nome da sua cidade.');
 else elfSay(['Oi de novo, '+profile.name+'! Que bom ver você por aqui.','Pergunte onde o Papai Noel está ou a hora em que ele chega na sua cidade.']);
 renderComposer();
 
