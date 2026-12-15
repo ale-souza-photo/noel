@@ -74,7 +74,7 @@ h1.glitch::after{color:var(--cyan);text-shadow:none;transform:translate(-3px,0);
   <div class="ctrls">
     <div class="chips" role="group" aria-label="Modo">
       <button class="chip" id="mLive" aria-pressed="false">Ao vivo</button>
-      <button class="chip" id="mDemo" aria-pressed="true">Demo ×7200</button>
+      <button class="chip" id="mDemo" aria-pressed="true">Ano passado foi assim</button>
       <button class="chip" id="pauseBtn" aria-pressed="false">Pausar</button>
     </div>
     <div class="clock" id="clock" title="Horário de Brasília">--/-- --:--:--</div>
@@ -1173,7 +1173,7 @@ function updateBanner(){
   var real=Date.now(),b=$('#banner');
   var cd=function(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sc=s%60;return d+'d '+String(h).padStart(2,'0')+'h '+String(m).padStart(2,'0')+'m '+String(sc).padStart(2,'0')+'s'};
   var html;
-  if(mode==='demo')html='Modo demonstração: tempo ×'+speedX+', fábrica e viagem em cerca de '+Math.round((TOTAL+PRE)/speedX/1000)+' segundos. '+(real<W.start?'A viagem de verdade começa em <b>'+cd(W.start-real)+'</b> (20/12, meia-noite, Brasília).':real>=W.end?'A viagem de verdade já terminou.':'A viagem de verdade está acontecendo agora: toque em Ao vivo.');
+  if(mode==='demo')html='Ano passado foi assim: tempo ×'+speedX+', fábrica e viagem em cerca de '+Math.round((TOTAL+PRE)/speedX/1000)+' segundos. '+(real<W.start?'A viagem de verdade começa em <b>'+cd(W.start-real)+'</b> (20/12, meia-noite, Brasília).':real>=W.end?'A viagem de verdade já terminou.':'A viagem de verdade está acontecendo agora: toque em Ao vivo.');
   else if(real<W.start)html='Decolagem em <b>'+cd(W.start-real)+'</b>. A fábrica de brinquedos do Polo Norte está a todo vapor: veja as câmeras e o rádio.';
   else if(real>=W.end)html='Missão cumprida! O Papai Noel já voltou ao Polo Norte. Até dezembro de '+(YEAR+1)+'.';
   else html='<b>AO VIVO</b> · o Papai Noel está em viagem, entregando presentes pelo mundo.';
@@ -1281,7 +1281,7 @@ function whereText(){
 function etaText(i){
   if(i<0)return '';var t=arrivalOf(i),now=nowSim(),c=route[i].name;
   if(now>=t+S*D)return 'O Papai Noel já passou por '+c+' em '+fmtShort(t)+' (horário de Brasília).';
-  return 'O Papai Noel chega em '+c+' no '+fmtSay(t)+' (horário de Brasília). Faltam '+durTxt(t-now)+(mode==='demo'?' no tempo da demonstração':'')+'. Durma cedo para ele passar com calma!';
+  return 'O Papai Noel chega em '+c+' no '+fmtSay(t)+' (horário de Brasília). Faltam '+durTxt(t-now)+(mode==='demo'?' na viagem do ano passado':'')+'. Durma cedo para ele passar com calma!';
 }
 function answer(raw){
   var q=norm(raw),ci=mineIdx();
